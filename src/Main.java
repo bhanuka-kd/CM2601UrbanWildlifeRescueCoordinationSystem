@@ -49,7 +49,7 @@ public class Main {
                     break;
                 case 0:
                     running = false;
-                    System.out.println("Exiting the system. Goodbye.");
+                    System.out.println("Exiting the system.");
                     break;
             }
         }
