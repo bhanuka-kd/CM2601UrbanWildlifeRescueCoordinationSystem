@@ -2,7 +2,6 @@ import java.util.Scanner;
 
 public class Main {
 
-    // One Scanner is shared by the whole program for reading keyboard input
     private static final Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
@@ -57,7 +56,6 @@ public class Main {
         scanner.close();
     }
 
-    //Prints the main menu options
     private static void printMenu() {
         System.out.println();
         System.out.println("---------------- MAIN MENU ----------------");

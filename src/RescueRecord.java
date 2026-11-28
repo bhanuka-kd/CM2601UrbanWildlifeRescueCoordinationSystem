@@ -14,7 +14,6 @@ public abstract class RescueRecord {
     public abstract String toCsvRow();
     public abstract String getSummary();
 
-    // Commas and semicolons are blocked because they are separators in the CSV files
     protected static String checkText(String value, String fieldName) {
         if (value == null || value.trim().isEmpty()) {
             throw new IllegalArgumentException(fieldName + " cannot be empty.");
@@ -25,7 +24,6 @@ public abstract class RescueRecord {
         return value.trim();
     }
 
-    // Checks that a value is one of the allowed options and returns it in capitals
     protected static String checkOption(String value, String[] allowedValues, String fieldName) {
         String cleanedValue = checkText(value, fieldName).toUpperCase();
         for (String allowed : allowedValues) {
@@ -46,7 +44,6 @@ public abstract class RescueRecord {
         return cleanedValues;
     }
 
-    // Joins a list into one CSV cell and an empty list is saved as NONE
     protected static String joinList(List<String> values) {
         if (values.isEmpty()) {
             return "NONE";

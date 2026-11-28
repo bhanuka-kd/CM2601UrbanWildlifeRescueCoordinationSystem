@@ -6,7 +6,7 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
     public static final String[] CONDITIONS = {"INJURED", "TRAPPED", "DISPLACED", "ABANDONED"};
     public static final String[] RISK_LEVELS = {"HIGH", "MEDIUM", "LOW"};
 
-    // Details given by the reporter and these never change after the report is made
+    // The details given by the reporter and these never change after the report is made
     private final String animalType;
     private final String condition;
     private final String location;
@@ -17,7 +17,7 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
     private final String reporterName;
     private final String reporterContact;
 
-    // Details that change while the incident is handled
+    // The details that change while the incident is handled
     private int priorityScore;
     private PriorityLevel priorityLevel;
     private IncidentStatus status;
@@ -47,7 +47,6 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
         this.assignedTeamId = "";
     }
 
-    // Used when an existing incident is loaded from incidents.csv
     public RescueIncident(String id, String animalType, String condition, String location,
                           int numberOfAnimals, boolean immediateDanger, String environmentalRisk,
                           List<String> specialEquipment, String reporterName, String reporterContact,
@@ -61,7 +60,6 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
         this.assignedTeamId = assignedTeamId.trim().toUpperCase();
     }
 
-    // The way an incident moves from PENDING_ASSIGNMENT to ASSIGNED
     public void assignTeam(String teamId) {
         if (status != IncidentStatus.PENDING_ASSIGNMENT) {
             throw new IllegalStateException(getId() + " is not waiting for a team.");
@@ -70,7 +68,6 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
         this.status = IncidentStatus.ASSIGNED;
     }
 
-    // Progress updates from ASSIGNED to IN_PROGRESS then IN_PROGRESS to RESCUED or CLOSED
     public void setStatus(IncidentStatus newStatus) {
         boolean allowed = false;
         if (status == IncidentStatus.ASSIGNED && newStatus == IncidentStatus.IN_PROGRESS) {

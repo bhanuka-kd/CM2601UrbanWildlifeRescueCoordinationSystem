@@ -3,8 +3,7 @@ import java.util.List;
 
 public class RescueTeam extends RescueRecord {
     public static final String[] SKILLS = {"FIRST_AID", "EXTRACTION", "RELOCATION", "ANIMAL_CARE"};
-    public static final String[] EQUIPMENT_TYPES = {"CLIMBING_GEAR", "ANIMAL_CARRIER", "NET",
-            "LADDER", "BOAT", "FIRST_AID_KIT"};
+    public static final String[] EQUIPMENT_TYPES = {"CLIMBING_GEAR", "ANIMAL_CARRIER", "NET", "LADDER", "BOAT", "FIRST_AID_KIT"};
     private final List<String> members;
     private final List<String> animalTypes;
     private final List<String> skills;
@@ -35,7 +34,6 @@ public class RescueTeam extends RescueRecord {
             throw new IllegalArgumentException("Maximum incidents must be at least 1.");
         }
         this.maxIncidents = maxIncidents;
-        // A new team has no active incidents so it can only be Available or Unavailable
         this.activeIncidents = 0;
         if (status == TeamStatus.UNAVAILABLE) {
             this.status = TeamStatus.UNAVAILABLE;
@@ -56,7 +54,6 @@ public class RescueTeam extends RescueRecord {
         return status != TeamStatus.UNAVAILABLE && activeIncidents < maxIncidents;
     }
 
-    // Called when the team is assigned to an incident
     public void addIncident() {
         if (status == TeamStatus.UNAVAILABLE) {
             throw new IllegalStateException("Team " + getId() + " is unavailable.");
@@ -69,12 +66,11 @@ public class RescueTeam extends RescueRecord {
         status = TeamStatus.ASSIGNED;
     }
 
-    // Called when one of the team's incidents is rescued or closed
+    // Called when one of the team's incidents is resolved or closed
     public void releaseIncident() {
         if (activeIncidents > 0) {
             activeIncidents--;
         }
-        // Only free the team once all its incidents are finished and Unavailable stays Unavailable
         if (activeIncidents == 0 && status != TeamStatus.UNAVAILABLE) {
             status = TeamStatus.AVAILABLE;
         }
@@ -93,7 +89,6 @@ public class RescueTeam extends RescueRecord {
                 + " | Workload: " + activeIncidents + "/" + maxIncidents;
     }
 
-    // Lists are returned as copies so other classes cannot change the team's own lists
     public List<String> getMembers() {
         return new ArrayList<>(members);
     }
