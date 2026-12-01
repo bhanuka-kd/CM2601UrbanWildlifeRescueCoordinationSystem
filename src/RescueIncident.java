@@ -2,11 +2,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class RescueIncident extends RescueRecord implements Comparable<RescueIncident> {
+
     public static final String[] ANIMAL_TYPES = {"BIRD", "REPTILE", "MAMMAL"};
     public static final String[] CONDITIONS = {"INJURED", "TRAPPED", "DISPLACED", "ABANDONED"};
     public static final String[] RISK_LEVELS = {"HIGH", "MEDIUM", "LOW"};
 
-    // The details given by the reporter and these never change after the report is made
     private final String animalType;
     private final String condition;
     private final String location;
@@ -17,7 +17,6 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
     private final String reporterName;
     private final String reporterContact;
 
-    // The details that change while the incident is handled
     private int priorityScore;
     private PriorityLevel priorityLevel;
     private IncidentStatus status;
@@ -30,10 +29,12 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
         this.animalType = checkOption(animalType, ANIMAL_TYPES, "Animal type");
         this.condition = checkOption(condition, CONDITIONS, "Condition");
         this.location = checkText(location, "Location");
+
         if (numberOfAnimals < 1) {
             throw new IllegalArgumentException("Number of animals must be at least 1.");
         }
         this.numberOfAnimals = numberOfAnimals;
+
         this.immediateDanger = immediateDanger;
         this.environmentalRisk = checkOption(environmentalRisk, RISK_LEVELS, "Environmental risk");
         this.specialEquipment = checkOptionList(specialEquipment, RescueTeam.EQUIPMENT_TYPES,
@@ -41,12 +42,12 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
         this.reporterName = checkText(reporterName, "Reporter name");
         this.reporterContact = checkText(reporterContact, "Reporter contact");
 
-        this.priorityScore = 0;
-        this.priorityLevel = PriorityLevel.LOW;
+        calculatePriority();
         this.status = IncidentStatus.PENDING_ASSIGNMENT;
         this.assignedTeamId = "";
     }
 
+    // Used when an existing incident is loaded from incidents.csv
     public RescueIncident(String id, String animalType, String condition, String location,
                           int numberOfAnimals, boolean immediateDanger, String environmentalRisk,
                           List<String> specialEquipment, String reporterName, String reporterContact,
@@ -54,6 +55,7 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
                           IncidentStatus status, String assignedTeamId) {
         this(id, animalType, condition, location, numberOfAnimals, immediateDanger,
                 environmentalRisk, specialEquipment, reporterName, reporterContact);
+
         this.priorityScore = priorityScore;
         this.priorityLevel = priorityLevel;
         this.status = status;
@@ -70,6 +72,7 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
 
     public void setStatus(IncidentStatus newStatus) {
         boolean allowed = false;
+
         if (status == IncidentStatus.ASSIGNED && newStatus == IncidentStatus.IN_PROGRESS) {
             allowed = true;
         }
@@ -77,17 +80,63 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
                 && (newStatus == IncidentStatus.RESCUED || newStatus == IncidentStatus.CLOSED)) {
             allowed = true;
         }
+
         if (!allowed) {
             throw new IllegalStateException("Cannot change " + getId() + " from " + status
                     + " to " + newStatus + ".");
         }
         this.status = newStatus;
     }
+
     public boolean isCompleted() {
         return status == IncidentStatus.RESCUED || status == IncidentStatus.CLOSED;
     }
 
-    // Higher score first so a sorted list starts with the most urgent incidents
+    // Scores range from 10 to 100 with no gaps between priority levels
+    private void calculatePriority() {
+        int score = getConditionPoints();
+
+        if (immediateDanger) {
+            score = score + 30;
+        }
+
+        if (numberOfAnimals >= 4) {
+            score = score + 20;
+        } else if (numberOfAnimals >= 2) {
+            score = score + 10;
+        }
+
+        if (environmentalRisk.equals("HIGH")) {
+            score = score + 20;
+        } else if (environmentalRisk.equals("MEDIUM")) {
+            score = score + 10;
+        }
+
+        this.priorityScore = score;
+
+        if (score >= 70) {
+            this.priorityLevel = PriorityLevel.CRITICAL;
+        } else if (score >= 50) {
+            this.priorityLevel = PriorityLevel.HIGH;
+        } else if (score >= 30) {
+            this.priorityLevel = PriorityLevel.MEDIUM;
+        } else {
+            this.priorityLevel = PriorityLevel.LOW;
+        }
+    }
+
+    private int getConditionPoints() {
+        if (condition.equals("INJURED")) {
+            return 30;
+        } else if (condition.equals("TRAPPED")) {
+            return 25;
+        } else if (condition.equals("ABANDONED")) {
+            return 15;
+        } else {
+            return 10;
+        }
+    }
+
     @Override
     public int compareTo(RescueIncident other) {
         return Integer.compare(other.priorityScore, this.priorityScore);
@@ -99,6 +148,7 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
         if (immediateDanger) {
             danger = "YES";
         }
+
         return getId() + "," + animalType + "," + condition + "," + location + ","
                 + numberOfAnimals + "," + danger + "," + environmentalRisk + ","
                 + joinList(specialEquipment) + "," + reporterName + "," + reporterContact + ","
@@ -109,48 +159,61 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
     public String getSummary() {
         String summary = getId() + " | " + animalType + " | " + condition + " | " + location
                 + " | " + priorityLevel + " (" + priorityScore + ") | " + status;
+
         if (!assignedTeamId.isEmpty()) {
             summary = summary + " | Team: " + assignedTeamId;
         }
         return summary;
     }
+
     public String getAnimalType() {
         return animalType;
     }
+
     public String getCondition() {
         return condition;
     }
+
     public String getLocation() {
         return location;
     }
+
     public int getNumberOfAnimals() {
         return numberOfAnimals;
     }
+
     public boolean isImmediateDanger() {
         return immediateDanger;
     }
+
     public String getEnvironmentalRisk() {
         return environmentalRisk;
     }
-    // Returns a copy so other classes cannot change the incident's own list
+
     public List<String> getSpecialEquipment() {
         return new ArrayList<>(specialEquipment);
     }
+
     public String getReporterName() {
         return reporterName;
     }
+
     public String getReporterContact() {
         return reporterContact;
     }
+
     public int getPriorityScore() {
         return priorityScore;
     }
+
     public PriorityLevel getPriorityLevel() {
         return priorityLevel;
     }
+
     public IncidentStatus getStatus() {
         return status;
     }
+
     public String getAssignedTeamId() {
         return assignedTeamId;
     }
