@@ -23,12 +23,76 @@ public class TeamManager {
         return team;
     }
 
+    public boolean hasTeam(String id) {
+        return findById(id) != null;
+    }
+
     public List<RescueTeam> getAllTeams() {
         return new ArrayList<>(teams);
     }
 
     public boolean isTeamAvailable(String id) {
         return getTeam(id).canAcceptIncident();
+    }
+
+    public List<RescueTeam> findSuitableTeams(RescueIncident incident) {
+        if (incident == null) {
+            throw new IllegalArgumentException("Incident cannot be null.");
+        }
+
+        List<RescueTeam> suitableTeams = new ArrayList<>();
+        for (RescueTeam team : teams) {
+            if (getUnsuitableReason(team, incident) == null) {
+                int position = 0;
+                while (position < suitableTeams.size()
+                        && suitableTeams.get(position).getActiveIncidents()
+                        <= team.getActiveIncidents()) {
+                    position++;
+                }
+                suitableTeams.add(position, team);
+            }
+        }
+        return suitableTeams;
+    }
+
+    public void assignTeam(RescueIncident incident, String teamId) {
+        if (incident == null) {
+            throw new IllegalArgumentException("Incident cannot be null.");
+        }
+        if (incident.getStatus() != IncidentStatus.PENDING_ASSIGNMENT) {
+            throw new IllegalStateException(incident.getId() + " is not waiting for a team. "
+                    + "Its status is " + incident.getStatus() + ".");
+        }
+
+        RescueTeam team = getTeam(teamId);
+        String reason = getUnsuitableReason(team, incident);
+        if (reason != null) {
+            throw new IllegalStateException("Cannot assign " + team.getId() + ": " + reason);
+        }
+
+        team.addIncident();
+        incident.assignTeam(team.getId());
+    }
+
+    private String getUnsuitableReason(RescueTeam team, RescueIncident incident) {
+        if (team.getStatus() == TeamStatus.UNAVAILABLE) {
+            return "the team is unavailable.";
+        }
+        if (!team.canAcceptIncident()) {
+            return "the team is already handling its maximum of " + team.getMaxIncidents()
+                    + " incidents.";
+        }
+        if (!team.handlesAnimal(incident.getAnimalType())) {
+            return "the team does not handle " + incident.getAnimalType() + ".";
+        }
+        if (!team.hasSkill(incident.getRequiredSkill())) {
+            return "the team does not have the required skill " + incident.getRequiredSkill() + ".";
+        }
+        if (!team.hasEquipment(incident.getSpecialEquipment())) {
+            return "the team does not have all the required equipment ("
+                    + String.join(", ", incident.getSpecialEquipment()) + ").";
+        }
+        return null;
     }
 
     private RescueTeam findById(String id) {

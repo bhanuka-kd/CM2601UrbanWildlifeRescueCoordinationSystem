@@ -92,7 +92,20 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
         return status == IncidentStatus.RESCUED || status == IncidentStatus.CLOSED;
     }
 
-    // Scores range from 10 to 100 with no gaps between priority levels
+    public String getRequiredSkill() {
+        if (condition.equals("INJURED")) {
+            return "FIRST_AID";
+        } else if (condition.equals("TRAPPED")) {
+            return "EXTRACTION";
+        } else if (condition.equals("DISPLACED")) {
+            return "RELOCATION";
+        } else {
+            return "ANIMAL_CARE";
+        }
+    }
+
+    // How points are given: condition 10-30, immediate danger 30, number of animals 0-20, environmental risk 0-20
+    // Totals run from 10 to 100 and the levels below leave no gaps
     private void calculatePriority() {
         int score = getConditionPoints();
 

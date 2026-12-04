@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class IncidentManager {
@@ -45,6 +46,22 @@ public class IncidentManager {
 
     public List<RescueIncident> getAllIncidents() {
         return new ArrayList<>(incidents);
+    }
+
+    public List<RescueIncident> getIncidentsByPriority() {
+        List<RescueIncident> sortedIncidents = getAllIncidents();
+        Collections.sort(sortedIncidents);
+        return sortedIncidents;
+    }
+
+    public List<RescueIncident> getPendingIncidents() {
+        List<RescueIncident> pendingIncidents = new ArrayList<>();
+        for (RescueIncident incident : getIncidentsByPriority()) {
+            if (incident.getStatus() == IncidentStatus.PENDING_ASSIGNMENT) {
+                pendingIncidents.add(incident);
+            }
+        }
+        return pendingIncidents;
     }
 
     private RescueIncident findById(String id) {
