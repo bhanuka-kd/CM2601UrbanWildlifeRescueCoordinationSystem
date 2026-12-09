@@ -1,3 +1,4 @@
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -7,11 +8,17 @@ public class Main {
     private static final Scanner scanner = new Scanner(System.in);
     private static final IncidentManager incidentManager = new IncidentManager();
     private static final TeamManager teamManager = new TeamManager();
+    private static final FileManager fileManager = new FileManager("data/incidents.csv",
+            "data/teams.csv");
 
     public static void main(String[] args) {
         System.out.println("==============================================");
         System.out.println("   Urban Wildlife Rescue Coordination System");
         System.out.println("==============================================");
+        if (!loadData()) {
+            scanner.close();
+            return;
+        }
 
         boolean running = true;
 
@@ -63,6 +70,36 @@ public class Main {
         scanner.close();
     }
 
+    // If a saved file cannot be read or backed up the program stops so it never saves over that file
+    private static boolean loadData() {
+        try {
+            int teamsLoaded = fileManager.loadTeams(teamManager);
+            int incidentsLoaded = fileManager.loadIncidents(incidentManager, teamManager);
+            System.out.println("Loaded " + teamsLoaded + " team(s) and " + incidentsLoaded
+                    + " incident(s).");
+            return true;
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+            System.out.println("The program will now close so that your saved data is not overwritten.");
+            System.out.println("Make sure the file is not open in another program, then try again.");
+            return false;
+        }
+    }
+
+    // Both files are saved together so team workloads always match the saved incidents
+    private static boolean saveData() {
+        try {
+            fileManager.saveIncidents(incidentManager.getAllIncidents());
+            fileManager.saveTeams(teamManager.getAllTeams());
+            return true;
+        } catch (IOException e) {
+            System.out.println("Warning: the data could not be saved (" + e.getMessage() + ").");
+            System.out.println("The change is kept in memory and will be written by the next");
+            System.out.println("Successful save, but it is lost if the program closes before then.");
+            return false;
+        }
+    }
+
     private static void printMenu() {
         System.out.println();
         System.out.println("---------------- MAIN MENU ----------------");
@@ -104,7 +141,11 @@ public class Main {
             RescueIncident incident = incidentManager.createIncident(animalType, condition, location,
                     numberOfAnimals, immediateDanger, environmentalRisk, equipment, reporterName,
                     reporterContact);
-            System.out.println("\nIncident reported successfully.");
+            if (saveData()) {
+                System.out.println("\nIncident reported successfully.");
+            } else {
+                System.out.println("\nIncident recorded in memory only. It was NOT saved to disk.");
+            }
             System.out.println("Incident ID: " + incident.getId());
             System.out.println("Priority:    " + incident.getPriorityLevel()
                     + " (score " + incident.getPriorityScore() + ")");
@@ -172,7 +213,11 @@ public class Main {
             RescueTeam team = new RescueTeam(teamId, members, animalTypes, skills, equipment,
                     status, maxIncidents);
             teamManager.registerTeam(team);
-            System.out.println("\nTeam registered successfully.");
+            if (saveData()) {
+                System.out.println("\nTeam registered successfully.");
+            } else {
+                System.out.println("\nTeam registered in memory only. It was NOT saved to disk.");
+            }
             System.out.println(team.getSummary());
         } catch (IllegalArgumentException e) {
             System.out.println("Team not registered: " + e.getMessage());
@@ -251,8 +296,13 @@ public class Main {
         String teamId = readText("Team ID to assign: ");
         try {
             teamManager.assignTeam(incident, teamId);
-            System.out.println("\n" + incident.getAssignedTeamId() + " assigned to "
-                    + incident.getId() + ".");
+            if (saveData()) {
+                System.out.println("\n" + incident.getAssignedTeamId() + " assigned to "
+                        + incident.getId() + ".");
+            } else {
+                System.out.println("\n" + incident.getAssignedTeamId() + " assigned to "
+                        + incident.getId() + " in memory only. The assignment was NOT saved to disk.");
+            }
             System.out.println(incident.getSummary());
             System.out.println(teamManager.getTeam(teamId).getSummary());
         } catch (IllegalArgumentException | IllegalStateException e) {
