@@ -74,6 +74,22 @@ public class TeamManager {
         incident.assignTeam(team.getId());
     }
 
+    public void updateIncidentStatus(RescueIncident incident, IncidentStatus newStatus) {
+        if (incident == null || newStatus == null) {
+            throw new IllegalArgumentException("Incident and new status cannot be null.");
+        }
+        if (incident.getStatus() == IncidentStatus.PENDING_ASSIGNMENT) {
+            throw new IllegalStateException(incident.getId()
+                    + " has no team yet. Assign a team first.");
+        }
+
+        RescueTeam team = getTeam(incident.getAssignedTeamId());
+        incident.setStatus(newStatus);
+        if (incident.isCompleted()) {
+            team.releaseIncident();
+        }
+    }
+
     private String getUnsuitableReason(RescueTeam team, RescueIncident incident) {
         if (team.getStatus() == TeamStatus.UNAVAILABLE) {
             return "the team is unavailable.";

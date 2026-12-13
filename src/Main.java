@@ -1,4 +1,5 @@
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -10,6 +11,8 @@ public class Main {
     private static final TeamManager teamManager = new TeamManager();
     private static final FileManager fileManager = new FileManager("data/incidents.csv",
             "data/teams.csv");
+    private static final ReportGenerator reportGenerator =
+            new ReportGenerator("reports/rescue_report.txt");
 
     public static void main(String[] args) {
         System.out.println("==============================================");
@@ -52,10 +55,10 @@ public class Main {
                     assignRescueTeam();
                     break;
                 case 9:
-                    notReadyYet("Update Incident Status");
+                    updateIncidentStatus();
                     break;
                 case 10:
-                    notReadyYet("Generate Rescue Report");
+                    generateRescueReport();
                     break;
                 case 11:
                     notReadyYet("Process Incoming Reports");
@@ -308,6 +311,68 @@ public class Main {
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println("Assignment failed: " + e.getMessage());
             System.out.println(incident.getId() + " stays PENDING_ASSIGNMENT.");
+        }
+    }
+
+    private static void updateIncidentStatus() {
+        System.out.println("\n--- Update Incident Status ---");
+        RescueIncident incident = askForIncident();
+        if (incident == null) {
+            return;
+        }
+        printIncidentDetails(incident);
+
+        if (incident.isCompleted()) {
+            System.out.println(incident.getId() + " is already " + incident.getStatus()
+                    + ". A completed incident cannot be changed.");
+            return;
+        }
+        if (incident.getStatus() == IncidentStatus.PENDING_ASSIGNMENT) {
+            System.out.println(incident.getId() + " has no team yet. Assign a team first (option 8).");
+            return;
+        }
+
+        List<String> nextStatusNames = new ArrayList<>();
+        for (IncidentStatus status : incident.getNextStatuses()) {
+            nextStatusNames.add(status.name());
+        }
+        System.out.println("Allowed next status: " + String.join(" or ", nextStatusNames));
+
+        String[] allStatusNames = new String[IncidentStatus.values().length];
+        for (int i = 0; i < allStatusNames.length; i++) {
+            allStatusNames[i] = IncidentStatus.values()[i].name();
+        }
+        String choice = readOption("New status", allStatusNames);
+
+        try {
+            teamManager.updateIncidentStatus(incident, IncidentStatus.valueOf(choice));
+            if (saveData()) {
+                System.out.println("\n" + incident.getId() + " is now " + incident.getStatus() + ".");
+            } else {
+                System.out.println("\n" + incident.getId() + " is now " + incident.getStatus()
+                        + " in memory only. The change was NOT saved to disk.");
+            }
+            System.out.println(incident.getSummary());
+            System.out.println(teamManager.getTeam(incident.getAssignedTeamId()).getSummary());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.out.println("Status not changed: " + e.getMessage());
+        }
+    }
+
+    private static void generateRescueReport() {
+        System.out.println("\n--- Generate Rescue Report ---");
+        List<String> reportLines = reportGenerator.buildReport(incidentManager.getAllIncidents(),
+                teamManager.getAllTeams(), LocalDateTime.now());
+        for (String line : reportLines) {
+            System.out.println(line);
+        }
+
+        try {
+            reportGenerator.saveReport(reportLines);
+            System.out.println("\nReport saved to " + reportGenerator.getReportPath());
+        } catch (IOException e) {
+            System.out.println("\nThe report was shown above but could not be saved.");
+            System.out.println(e.getMessage());
         }
     }
 

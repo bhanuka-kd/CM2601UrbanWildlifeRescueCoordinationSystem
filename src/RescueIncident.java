@@ -47,7 +47,6 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
         this.assignedTeamId = "";
     }
 
-    // Used when an existing incident is loaded from incidents.csv
     public RescueIncident(String id, String animalType, String condition, String location,
                           int numberOfAnimals, boolean immediateDanger, String environmentalRisk,
                           List<String> specialEquipment, String reporterName, String reporterContact,
@@ -70,18 +69,19 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
         this.status = IncidentStatus.ASSIGNED;
     }
 
+    public List<IncidentStatus> getNextStatuses() {
+        List<IncidentStatus> nextStatuses = new ArrayList<>();
+        if (status == IncidentStatus.ASSIGNED) {
+            nextStatuses.add(IncidentStatus.IN_PROGRESS);
+        } else if (status == IncidentStatus.IN_PROGRESS) {
+            nextStatuses.add(IncidentStatus.RESCUED);
+            nextStatuses.add(IncidentStatus.CLOSED);
+        }
+        return nextStatuses;
+    }
+
     public void setStatus(IncidentStatus newStatus) {
-        boolean allowed = false;
-
-        if (status == IncidentStatus.ASSIGNED && newStatus == IncidentStatus.IN_PROGRESS) {
-            allowed = true;
-        }
-        if (status == IncidentStatus.IN_PROGRESS
-                && (newStatus == IncidentStatus.RESCUED || newStatus == IncidentStatus.CLOSED)) {
-            allowed = true;
-        }
-
-        if (!allowed) {
+        if (!getNextStatuses().contains(newStatus)) {
             throw new IllegalStateException("Cannot change " + getId() + " from " + status
                     + " to " + newStatus + ".");
         }
