@@ -1,6 +1,8 @@
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Scanner;
 
@@ -13,6 +15,8 @@ public class Main {
             "data/teams.csv");
     private static final ReportGenerator reportGenerator =
             new ReportGenerator("reports/rescue_report.txt");
+    private static final String INCOMING_FILE = "data/incoming_reports.csv";
+    private static final int WORKER_THREADS = 3;
 
     public static void main(String[] args) {
         System.out.println("==============================================");
@@ -61,7 +65,7 @@ public class Main {
                     generateRescueReport();
                     break;
                 case 11:
-                    notReadyYet("Process Incoming Reports");
+                    processIncomingReports();
                     break;
                 case 0:
                     running = false;
@@ -376,6 +380,71 @@ public class Main {
         }
     }
 
+    private static void processIncomingReports() {
+        System.out.println("\n--- Process Incoming Reports ---");
+        List<String> fileLines;
+        try {
+            fileLines = fileManager.readIncomingReports(INCOMING_FILE);
+        } catch (FileNotFoundException e) {
+            System.out.println(e.getMessage() + " No reports were processed.");
+            return;
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+            System.out.println("No reports were processed.");
+            return;
+        }
+
+        List<IncomingReportTask> tasks;
+        try {
+            tasks = IncomingReportTask.processAll(fileLines, fileManager, incidentManager,
+                    WORKER_THREADS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println("Processing was interrupted before it finished. Nothing was saved.");
+            return;
+        }
+
+        int reportCount = 0;
+        List<RescueIncident> added = new ArrayList<>();
+        List<String> duplicates = new ArrayList<>();
+        List<String> rejected = new ArrayList<>();
+        for (IncomingReportTask task : tasks) {
+            reportCount = reportCount + task.getReportCount();
+            added.addAll(task.getAddedIncidents());
+            duplicates.addAll(task.getDuplicateMessages());
+            rejected.addAll(task.getRejectedMessages());
+        }
+        if (reportCount == 0) {
+            System.out.println("There are no reports in " + INCOMING_FILE + ".");
+            return;
+        }
+
+        System.out.println(reportCount + " report(s) processed by " + tasks.size() + " worker thread(s).");
+        System.out.println("\nNew incidents (highest priority first): " + added.size());
+        Collections.sort(added);
+        for (RescueIncident incident : added) {
+            System.out.println("  " + incident.getSummary());
+        }
+        System.out.println("Already in the system, so it is not added again: " + duplicates.size());
+        for (String message : duplicates) {
+            System.out.println("  " + message);
+        }
+        System.out.println("Rejected: " + rejected.size());
+        for (String message : rejected) {
+            System.out.println("  " + message);
+        }
+
+        // The new incidents are saved once, after every worker thread has finished
+        if (added.isEmpty()) {
+            System.out.println("\nNo new incidents were added, so nothing needed saving.");
+        } else if (saveData()) {
+            System.out.println("\n" + added.size() + " new incident(s) imported and saved.");
+        } else {
+            System.out.println("\n" + added.size() + " new incident(s) are in memory only. "
+                    + "They were NOT saved to disk.");
+        }
+    }
+
     private static RescueIncident askForIncident() {
         System.out.print("Incident ID (e.g. INC-0001): ");
         String id = scanner.nextLine();
@@ -549,9 +618,5 @@ public class Main {
             }
         }
         return false;
-    }
-
-    private static void notReadyYet(String featureName) {
-        System.out.println(featureName + " will be added in a later stage.");
     }
 }

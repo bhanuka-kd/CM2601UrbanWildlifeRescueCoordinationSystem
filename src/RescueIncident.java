@@ -92,6 +92,16 @@ public class RescueIncident extends RescueRecord implements Comparable<RescueInc
         return status == IncidentStatus.RESCUED || status == IncidentStatus.CLOSED;
     }
 
+    public boolean isSameReport(RescueIncident other) {
+        return getReportDetails().equalsIgnoreCase(other.getReportDetails());
+    }
+
+    private String getReportDetails() {
+        return animalType + "," + condition + "," + location + "," + numberOfAnimals + ","
+                + immediateDanger + "," + environmentalRisk + "," + joinList(specialEquipment)
+                + "," + reporterName + "," + reporterContact;
+    }
+
     public String getRequiredSkill() {
         if (condition.equals("INJURED")) {
             return "FIRST_AID";

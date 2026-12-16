@@ -8,10 +8,10 @@ public class IncidentManager {
 
     private final List<RescueIncident> incidents = new ArrayList<>();
 
-    public RescueIncident createIncident(String animalType, String condition, String location,
-                                         int numberOfAnimals, boolean immediateDanger,
-                                         String environmentalRisk, List<String> specialEquipment,
-                                         String reporterName, String reporterContact) {
+    public synchronized RescueIncident createIncident(String animalType, String condition, String location,
+                                                      int numberOfAnimals, boolean immediateDanger,
+                                                      String environmentalRisk, List<String> specialEquipment,
+                                                      String reporterName, String reporterContact) {
         RescueIncident incident = new RescueIncident(generateNextId(), animalType, condition, location,
                 numberOfAnimals, immediateDanger, environmentalRisk, specialEquipment,
                 reporterName, reporterContact);
@@ -19,7 +19,27 @@ public class IncidentManager {
         return incident;
     }
 
-    public void addIncident(RescueIncident incident) {
+    // Checking for a duplicate, choosing the ID and adding happen in one synchronized method so two threads can never take the same ID or add the same report twice
+    public synchronized RescueIncident createIncidentIfNew(String animalType, String condition,
+                                                           String location, int numberOfAnimals,
+                                                           boolean immediateDanger,
+                                                           String environmentalRisk,
+                                                           List<String> specialEquipment,
+                                                           String reporterName,
+                                                           String reporterContact) {
+        RescueIncident incident = new RescueIncident(generateNextId(), animalType, condition, location,
+                numberOfAnimals, immediateDanger, environmentalRisk, specialEquipment,
+                reporterName, reporterContact);
+        for (RescueIncident existing : incidents) {
+            if (existing.isSameReport(incident)) {
+                return null;
+            }
+        }
+        incidents.add(incident);
+        return incident;
+    }
+
+    public synchronized void addIncident(RescueIncident incident) {
         if (incident == null) {
             throw new IllegalArgumentException("Incident cannot be null.");
         }
@@ -35,7 +55,7 @@ public class IncidentManager {
         incidents.add(incident);
     }
 
-    public RescueIncident getIncident(String id) {
+    public synchronized RescueIncident getIncident(String id) {
         RescueIncident incident = findById(id);
         if (incident == null) {
             throw new IllegalArgumentException("No incident found with ID "
@@ -44,7 +64,7 @@ public class IncidentManager {
         return incident;
     }
 
-    public List<RescueIncident> getAllIncidents() {
+    public synchronized List<RescueIncident> getAllIncidents() {
         return new ArrayList<>(incidents);
     }
 

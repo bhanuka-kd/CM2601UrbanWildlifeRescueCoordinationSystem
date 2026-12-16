@@ -1,6 +1,7 @@
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -14,6 +15,8 @@ public class FileManager {
             + "reporterName,reporterContact,priorityScore,priorityLevel,status,assignedTeamId";
     public static final String TEAM_HEADER =
             "teamId,members,animalTypes,skills,equipment,status,maxIncidents";
+    public static final String INCOMING_HEADER = "animalType,condition,location,numberOfAnimals,"
+            + "immediateDanger,environmentalRisk,specialEquipment,reporterName,reporterContact";
 
     private final String incidentFilePath;
     private final String teamFilePath;
@@ -86,6 +89,20 @@ public class FileManager {
             backupFile(incidentFilePath, lines);
         }
         return loaded;
+    }
+
+    public List<String> readIncomingReports(String filePath) throws IOException {
+        if (!new File(filePath).exists()) {
+            throw new FileNotFoundException(filePath + " was not found.");
+        }
+        return readLines(filePath);
+    }
+
+    public RescueIncident importIncomingReport(String line, IncidentManager incidentManager) {
+        String[] fields = splitLine(line, 9);
+        return incidentManager.createIncidentIfNew(fields[0], fields[1], fields[2],
+                parseNumber(fields[3], "numberOfAnimals"), parseYesNo(fields[4]), fields[5],
+                parseList(fields[6]), fields[7], fields[8]);
     }
 
     public void saveIncidents(List<RescueIncident> incidents) throws IOException {
